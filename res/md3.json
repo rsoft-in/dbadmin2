@@ -48,12 +48,28 @@
         "clear": true
     },
     {
+        "source_tb": "t_milkproject.dbf",
+        "source_flds": "projcode,projname,def_date",
+        "dest_tb": "milkprojects",
+        "dest_flds": "mp_id,mp_name,mp_modified",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_kundenzuschlag.dbf",
+        "source_flds": "transid,DEF_VAL_4,codeart,codebez,bemerk,abzugtype,anzahl,vonjahr;-01-01,bisjahr;-12-31,projcode,block,cumulative",
+        "dest_tb": "zuschlag",
+        "dest_flds": "def_code,def_type,codeart,codebez,bemerk,abzugtype,anzahl,von_datum,bis_datum,projects,block,cumulative",
+        "enabled": true,
+        "clear": true
+    },
+    {
         "source_tb": "t_nds_23.dbf",
         "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
         "dest_tb": "nds",
         "dest_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
         "enabled": true,
-        "clear": false
+        "clear": true
     },
     {
         "source_tb": "t_nds_24.dbf",

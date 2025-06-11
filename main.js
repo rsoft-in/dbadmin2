@@ -109,8 +109,19 @@ ipcMain.on('connect-db', async (event, args) => {
                                 value = "";
                             } else if (sourceField == 'DEF_USER') {
                                 value = "super-admin";
+                            } else if (sourceField.indexOf('DEF_VAL_') >= 0) {
+                                value = sourceField.replace('DEF_VAL_', '');
                             } else {
-                                value = record[sourceField];
+                                if (sourceField.indexOf(';') > 0) {
+                                    let sf = sourceField.split(';');
+                                    if (record[sf[0]] != "") {
+                                        value = record[sf[0]] + sf[1];
+                                    } else {
+                                        value = null;
+                                    }
+                                } else {
+                                    value = record[sourceField];
+                                }
                             }
                             if (value != null) {
                                 if ((`${value}`).indexOf(':') > 0) {
