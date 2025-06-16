@@ -64,6 +64,22 @@
         "clear": true
     },
     {
+        "source_tb": "t_genozuschlag.dbf",
+        "source_flds": "genonr,DEF_VAL_2,codeart,codebez,bemerk,abzugtype,anzahl,vonjahr;-01-01,bisjahr;-12-31,projcode,block,cumulative",
+        "dest_tb": "zuschlag",
+        "dest_flds": "def_code,def_type,codeart,codebez,bemerk,abzugtype,anzahl,von_datum,bis_datum,projects,block,cumulative",
+        "enabled": true,
+        "clear": false
+    },
+    {
+        "source_tb": "t_fractionzuschlag.dbf",
+        "source_flds": "frkid,DEF_VAL_3,codeart,codebez,bemerk,abzugtype,anzahl,vonjahr;-01-01,bisjahr;-12-31,projcode,block,cumulative",
+        "dest_tb": "zuschlag",
+        "dest_flds": "def_code,def_type,codeart,codebez,bemerk,abzugtype,anzahl,von_datum,bis_datum,projects,block,cumulative",
+        "enabled": true,
+        "clear": false
+    },
+    {
         "source_tb": "t_nds_23.dbf",
         "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
         "dest_tb": "nds",
