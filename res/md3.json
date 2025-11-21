@@ -80,12 +80,28 @@
         "clear": true
     },
     {
-        "source_tb": "t_nds_24.dbf",
+        "source_tb": "t_nds_22.dbf",
         "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
         "dest_tb": "nds",
         "dest_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
         "enabled": true,
         "clear": true
+    },
+    {
+        "source_tb": "t_nds_23.dbf",
+        "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
+        "dest_tb": "nds",
+        "dest_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
+        "enabled": true,
+        "clear": false
+    },
+    {
+        "source_tb": "t_nds_24.dbf",
+        "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
+        "dest_tb": "nds",
+        "dest_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt",
+        "enabled": true,
+        "clear": false
     },
     {
         "source_tb": "t_nds_25.dbf",
