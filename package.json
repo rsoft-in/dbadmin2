@@ -20,8 +20,10 @@
     "electron-packager": "^17.1.2"
   },
   "dependencies": {
+    "@el3um4s/mdbtools": "^1.0.3",
     "dbffile": "^1.9.3",
     "fs-extra": "^11.2.0",
-    "mysql2": "^3.6.5"
+    "mysql2": "^3.6.5",
+    "sqlite3": "^5.1.7"
   }
 }
