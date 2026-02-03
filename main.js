@@ -1,47 +1,18 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { dialog } = require('electron');
 const fs = require('fs-extra');
-const mysql = require('mysql2');
-const sqlite3 = require('sqlite3').verbose();
+const mysql = require('mysql2/promise');
 const { DBFFile } = require('dbffile');
 const os = require('node:os');
 const path = require('path');
-const { versionMdbTools, version, tables, sqlAsString, sql } = require('@el3um4s/mdbtools');
+const { sql } = require('@el3um4s/mdbtools');
 
 const seperator = os.platform() == 'win32' ? "\\" : "/";
 
-const dbPath = path.join(app.getPath('userData'), 'kaever.s3db');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) console.error('Database opening error: ', err);
-    console.log('Connected to SQLite database.');
-});
-
-// Create a table if it doesn't exist
-db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS adressen (
-        adr_kunu TEXT PRIMARY KEY, adr_nach TEXT, adr_vor TEXT, adr_firma TEXT, adr_str TEXT, 
-        adr_zus TEXT, adr_plz TEXT, adr_ort TEXT, adr_tel_p TEXT, adr_tel_f TEXT, adr_anred  TEXT)`);
-});
-
-db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS adr_bank (
-        kundennr TEXT, konto TEXT, clearingnr TEXT)`);
-});
-
-db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS transponder (
-        transid TEXT, tr_vondate TEXT, tr_bisdate TEXT, kundennr TEXT, lieferart TEXT)`);
-});
-
-db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS abrechnung (
-        refnr TEXT PRIMARY KEY, refdate TEXT, tourdtvon TEXT, tourdtbis TEXT, gu_auszahl FLOAT, mengeltr FLOAT, mengekg FLOAT, modified TEXT, transid TEXT)`);
-});
-
 const createWindow = () => {
     const win = new BrowserWindow({
-        width: 800,
-        height: 550,
+        width: 1000,
+        height: 800,
         frame: true,
         autoHideMenuBar: true,
         webPreferences: {
@@ -64,269 +35,564 @@ app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
 })
 
-ipcMain.on('minimize-app', () => {
-    var window = BrowserWindow.getFocusedWindow();
-    window.minimize();
-})
-
-ipcMain.on('exit-app', () => {
-    app.quit()
-})
-
+// File dialog - FIXED: Folder for MD, File for Kaever
 ipcMain.on('file-dialog', (event, args) => {
     let type = args['type'];
-    let extensions = ['*'];
+    let properties = ['openFile']; // Default for Kaever
+    let filters = [];
+    let message = '';
+    let buttonLabel = 'Select';
+    
     if (type == 'md') {
-        extensions = ['dbc'];
+        // For MD: open folder (directory containing DBF files)
+        properties = ['openDirectory'];
+        filters = [{ name: 'DBF Folder', extensions: ['*'] }];
+        message = 'Select the FOLDER containing .dbf files';
+        buttonLabel = 'Select Folder';
+    } else if (type == 'kaever') {
+        // For Kaever: open single Access file
+        properties = ['openFile'];
+        filters = [{ name: 'Access Database', extensions: ['accdb', 'mdb'] }];
+        message = 'Select your Access database file (.accdb or .mdb)';
+        buttonLabel = 'Select File';
     }
-    dialog.showOpenDialog(BrowserWindow, {
-        properties: ['openFile', 'openDirectory'],
+    
+    dialog.showOpenDialog({
+        properties: properties,
+        filters: filters.length > 0 ? filters : undefined,
+        message: message,
+        buttonLabel: buttonLabel
     }).then(result => {
         if (!result.canceled) {
             let file_path = result.filePaths[0];
-            if (type == 'md' || type == 'comis') {
-                let afile = result.filePaths[0].split(seperator);
-                file_path = afile.slice(0, afile.length - 1).join(seperator);
+            
+            // For MD: we expect a folder
+            if (type == 'md') {
+                // Check if it's actually a folder (not a file)
+                try {
+                    const stats = fs.statSync(file_path);
+                    if (stats.isFile()) {
+                        // User selected a file instead of folder - get parent directory
+                        let afile = file_path.split(seperator);
+                        file_path = afile.slice(0, afile.length - 1).join(seperator);
+                        event.reply('file-dialog', { 
+                            path: file_path, 
+                            warning: 'Selected file\'s parent directory (MD requires folder)' 
+                        });
+                    } else {
+                        // It's a folder - good!
+                        event.reply('file-dialog', { path: file_path });
+                    }
+                } catch (err) {
+                    event.reply('file-dialog', { path: file_path });
+                }
+            } else {
+                // For Kaever: direct file path
+                event.reply('file-dialog', { path: file_path });
             }
-            event.reply('file-dialog', file_path)
         }
     }).catch(err => {
-        console.log(err)
-    })
+        console.log(err);
+        event.reply('file-dialog', { error: err.message });
+    });
 });
 
+// Main import function
 ipcMain.on('connect-db', async (event, args) => {
-    var filePath = args['sourcedb'];
-    var dbType = args['sourcetype'];
+    try {
+        var filePath = args['sourcedb'];
+        var dbType = args['sourcetype'];
+        
+        switch (dbType) {
+            case "md":
+                await handleMDImport(event, args, filePath);
+                break;
+            case "kaever":
+                await handleKaeverImport(event, args, filePath);
+                break;
+            default:
+                event.reply('connect-db', JSON.stringify({
+                    type: 'error',
+                    msg: `Unsupported database type: ${dbType}`
+                }));
+        }
+        
+    } catch (error) {
+        event.reply('connect-db', JSON.stringify({
+            type: 'error',
+            msg: `Fatal error: ${error.message}`
+        }));
+    }
+});
 
-    // Read mapping file
-    switch (dbType) {
-        case "md":
-            // MySQL Connection
-            const connection = mysql.createConnection({
-                host: args['server'],
-                user: args['user'],
-                password: args['pwd'],
-                database: args['destdb']
-            });
+// ==================== MD IMPORT (FOLDER) ====================
+async function handleMDImport(event, args, folderPath) {
+    let connection;
+    
+    try {
+        // Validate it's a folder
+        const stats = fs.statSync(folderPath);
+        if (!stats.isDirectory()) {
+            throw new Error(`MD import requires a FOLDER, not a file: ${folderPath}`);
+        }
+
+        // 1. Create MySQL connection
+        connection = await mysql.createConnection({
+            host: args['server'],
+            user: args['user'],
+            password: args['pwd'],
+            database: args['destdb']
+        });
+
+        event.reply('connect-db', JSON.stringify({
+            type: 'info',
+            msg: 'Connected to MySQL for MD import'
+        }));
+
+        // 2. Load MD mapping configuration
+        let rawData = fs.readFileSync(`res${seperator}md3.json`);
+        let dbMap = JSON.parse(rawData);
+        
+        // Check directory for DBF files
+        let files = fs.readdirSync(folderPath);
+        let dbfFiles = files.filter(f => f.toLowerCase().endsWith('.dbf') || f.toLowerCase().endsWith('.dbc'));
+        
+        if (dbfFiles.length === 0) {
+            throw new Error(`No .dbf files found in folder: ${folderPath}`);
+        }
+
+        event.reply('connect-db', JSON.stringify({
+            type: 'info',
+            msg: `Found ${dbfFiles.length} DBF files in folder`
+        }));
+
+        // 3. Process each table mapping
+        for (let i = 0; i < dbMap.length; i++) {
+            const db = dbMap[i];
+            if (!db['enabled']) continue;
+
+            let rowsIns = 0;
+            let rowsFailed = 0;
+
+            // Find the DBF file (case insensitive)
+            let srcFile = files.find(f => 
+                f.toLowerCase() === db['source_tb'].toLowerCase() + '.dbf' ||
+                f.toLowerCase() === db['source_tb'].toLowerCase() + '.dbc'
+            );
+            
+            if (!srcFile) {
+                event.reply('connect-db', JSON.stringify({
+                    type: 'warning',
+                    msg: `DBF file not found for table: ${db['source_tb']} (.dbf or .dbc)`
+                }));
+                continue;
+            }
+
+            event.reply('connect-db', JSON.stringify({
+                type: 'info',
+                msg: `Processing ${srcFile} → ${db['dest_tb']}`
+            }));
+
+            // Clear table if requested
+            if (db['clear']) {
+                try {
+                    await connection.query(`DELETE FROM ${db['dest_tb']}`);
+                    event.reply('connect-db', JSON.stringify({
+                        type: 'info',
+                        msg: `Cleared table: ${db['dest_tb']}`
+                    }));
+                } catch (delError) {
+                    event.reply('connect-db', JSON.stringify({
+                        type: 'error',
+                        msg: `Error clearing ${db['dest_tb']}: ${delError.message}`
+                    }));
+                    continue;
+                }
+            }
+
             try {
-                let rawData = fs.readFileSync(`res${seperator}md3.json`);
-                let dbMap = JSON.parse(rawData);
-                let files = fs.readdirSync(filePath);
-                for (let i = 0; i < dbMap.length; i++) {
-                    const db = dbMap[i];
-                    let rowsIns = 0;
-                    let rowsFailed = 0;
-                    let srcFile = files.find((f) => f.toLowerCase() == db['source_tb'].toLowerCase());
-                    if (srcFile.length > 0 && db['enabled']) {
-                        if (db['clear']) {
-                            let resClear = await clearDB(connection, db['dest_tb']);
-                        }
-                        let dbf = await DBFFile.open(`${filePath}${seperator}${srcFile}`);
-                        let rows = await dbf.readRecords();
-                        for (let j = 0; j < rows.length; j++) {
-                            const record = rows[j];
-                            let values = [];
-                            let sflds = db['source_flds'].split(',');
-                            for (let y = 0; y < sflds.length; y++) {
-                                const sourceField = sflds[y].toUpperCase();
-                                let value = '';
-                                if (sourceField == 'DEF_DATE') {
-                                    value = new Date();
-                                } else if (sourceField == 'DEF_STRING') {
-                                    value = "DEFAULT";
-                                } else if (sourceField == 'DEF_EMPTY') {
-                                    value = "";
-                                } else if (sourceField == 'DEF_USER') {
-                                    value = "super-admin";
-                                } else if (sourceField.indexOf('DEF_VAL_') >= 0) {
-                                    value = sourceField.replace('DEF_VAL_', '');
+                // 4. Read DBF file
+                let dbf = await DBFFile.open(`${folderPath}${seperator}${srcFile}`);
+                let rows = await dbf.readRecords();
+
+                event.reply('connect-db', JSON.stringify({
+                    type: 'info',
+                    msg: `Found ${rows.length} records in ${srcFile}`
+                }));
+
+                // 5. Process each record
+                for (let j = 0; j < rows.length; j++) {
+                    const record = rows[j];
+                    let values = [];
+                    let sflds = db['source_flds'].split(',');
+
+                    // Process each field
+                    for (let y = 0; y < sflds.length; y++) {
+                        const sourceField = sflds[y].toUpperCase().trim();
+                        let value = '';
+
+                        // Handle DEFAULT values
+                        if (sourceField == 'DEF_DATE') {
+                            value = new Date().toISOString().slice(0, 19).replace('T', ' ');
+                        } else if (sourceField == 'DEF_STRING') {
+                            value = "DEFAULT";
+                        } else if (sourceField == 'DEF_EMPTY') {
+                            value = "";
+                        } else if (sourceField == 'DEF_USER') {
+                            value = "super-admin";
+                        } else if (sourceField.startsWith('DEF_VAL_')) {
+                            value = sourceField.replace('DEF_VAL_', '');
+                        } else if (sourceField == 'DEF_NULL') {
+                            value = null;
+                        } else {
+                            // Actual field from DBF
+                            if (sourceField.includes(';')) {
+                                // Concatenation field (e.g., "FIELD1;TEXT")
+                                let sf = sourceField.split(';');
+                                if (record[sf[0]] && record[sf[0]] != "") {
+                                    value = record[sf[0]] + sf[1];
                                 } else {
-                                    if (sourceField.indexOf(';') > 0) {
-                                        let sf = sourceField.split(';');
-                                        if (record[sf[0]] != "") {
-                                            value = record[sf[0]] + sf[1];
-                                        } else {
-                                            value = null;
-                                        }
-                                    } else {
-                                        value = record[sourceField];
-                                    }
+                                    value = null;
                                 }
-                                if (value != null) {
-                                    if ((`${value}`).indexOf(':') > 0) {
-                                        const date = new Date(value);
-                                        if (!isNaN(date)) {
-                                            value = date.toISOString().slice(0, 19).replace('T', ' ');
-                                        }
-                                    }
-                                }
-                                values.push(value);
-                            }
-                            let paramPlaceholder = (("?,").repeat(sflds.length)).substring(0, (sflds.length * 2) - 1);
-                            let query = `INSERT INTO ${db['dest_tb']} (${db['dest_flds']}) VALUES(${paramPlaceholder})`;
-                            qryResult = await runQuery(connection, query, values)
-                            if ((`${qryResult}`).indexOf('SUCCESS') >= 0) {
-                                rowsIns++;
                             } else {
-                                event.reply('connect-db', `ERROR: ${qryResult}`);
-                                rowsFailed++;
+                                value = record[sourceField] !== undefined ? record[sourceField] : null;
                             }
-                            event.reply('connect-db', `{ \"progress\": "${parseInt(((rowsIns + rowsFailed) * 100) / (rows.length))}" }`);
-                        }
-                        if (db['dest_tb'] == "adressen") {
-                            let updResult = await runQuery(connection, "UPDATE adressen JOIN codes ON codes.cod_code = adressen.adr_anred AND codes.cod_art = 'ANR' SET adressen.adr_anred = codes.cod_bez");
-                            let updResult2 = await runQuery(connection, "UPDATE adressen JOIN orte ON orte.ort_ord_nr = adressen.adr_ord_nr SET adressen.adr_plz = orte.ort_plz, adressen.adr_ort = orte.ort_ort");
-                        }
-                        if (db['dest_tb'] == "product") {
-                            let updResult3 = await runQuery(connection, "UPDATE product JOIN codes ON codes.cod_code = product.productid AND codes.cod_art = 'MilchSorte' SET product.productname = codes.cod_bez");
                         }
 
-                        let resp = `{"source": "${srcFile}", "dest": "${db['dest_tb']}", "msg": "${rows.length} Records, ${rowsIns} added, ${rowsFailed} failed."}`;
-                        event.reply('connect-db', resp);
+                        // Convert dates
+                        if (value != null && typeof value === 'string' && value.includes(':')) {
+                            const date = new Date(value);
+                            if (!isNaN(date)) {
+                                value = date.toISOString().slice(0, 19).replace('T', ' ');
+                            }
+                        }
+
+                        values.push(value);
+                    }
+
+                    // Insert into MySQL
+                    try {
+                        let paramPlaceholder = values.map(() => '?').join(',');
+                        let query = `INSERT INTO ${db['dest_tb']} (${db['dest_flds']}) VALUES(${paramPlaceholder})`;
+                        
+                        await connection.execute(query, values);
+                        rowsIns++;
+                    } catch (insertError) {
+                        rowsFailed++;
+                        // Don't spam errors for every row
+                        if (rowsFailed <= 3) {
+                            console.error(`Error inserting row ${j}:`, insertError.message);
+                        }
+                    }
+
+                    // Report progress
+                    if (j % 50 === 0 || j === rows.length - 1) {
+                        const progress = Math.round(((j + 1) * 100) / rows.length);
+                        event.reply('connect-db', JSON.stringify({
+                            type: 'progress',
+                            progress: progress,
+                            currentTable: db['dest_tb'],
+                            currentRecord: j + 1,
+                            totalRecords: rows.length
+                        }));
                     }
                 }
-            } catch (error) {
-                event.reply('connect-db', `ERROR: ${error}`);
+
+                // Report table completion
+                event.reply('connect-db', JSON.stringify({
+                    type: 'table_complete',
+                    source: srcFile,
+                    dest: db['dest_tb'],
+                    msg: `${rows.length} records, ${rowsIns} inserted, ${rowsFailed} failed`
+                }));
+
+            } catch (dbfError) {
+                event.reply('connect-db', JSON.stringify({
+                    type: 'error',
+                    msg: `Error reading DBF file ${srcFile}: ${dbfError.message}`
+                }));
             }
-            break;
-        case "kaever":
-            const windowPath = (os.platform() == 'win32') ? path.join(__dirname, '..', 'mdbtools-win') : null;
+        }
+
+        // Final completion
+        await connection.end();
+        event.reply('connect-db', JSON.stringify({
+            type: 'complete',
+            msg: '✅ MD import completed successfully!'
+        }));
+
+    } catch (error) {
+        event.reply('connect-db', JSON.stringify({
+            type: 'error',
+            msg: `MD import failed: ${error.message}`
+        }));
+        if (connection) await connection.end();
+    }
+}
+
+// ==================== KAEVER IMPORT (FILE) ====================
+async function handleKaeverImport(event, args, filePath) {
+    let connection;
+    
+    try {
+        // Validate it's a file
+        const stats = fs.statSync(filePath);
+        if (!stats.isFile()) {
+            throw new Error(`Kaever import requires a FILE, not a folder: ${filePath}`);
+        }
+        
+        // Check file extension
+        if (!filePath.toLowerCase().endsWith('.accdb') && !filePath.toLowerCase().endsWith('.mdb')) {
+            throw new Error(`Kaever import requires .accdb or .mdb file: ${filePath}`);
+        }
+
+        // 1. Create MySQL connection
+        connection = await mysql.createConnection({
+            host: args['server'].includes('localhost') ? '127.0.0.1' : args['server'],
+            user: args['user'],
+            password: args['pwd'],
+            database: args['destdb'],
+            port: 3306,
+            connectTimeout: 10000,
+            charset: 'utf8mb4',
+            // Prevent IPv6 issues
+            localAddress: '127.0.0.1',
+            // Additional options
+            multipleStatements: false,
+            enableKeepAlive: true,
+            keepAliveInitialDelay: 10000
+        });
+
+        event.reply('connect-db', JSON.stringify({
+            type: 'info',
+            msg: 'Connected to MySQL for Kaever import'
+        }));
+
+        // 2. Load mapping configuration
+        const windowPath = "D:\\mdbtools";
+        let rawData = fs.readFileSync(`res${seperator}accdb.json`);
+        let dbMap = JSON.parse(rawData);
+
+        // 3. Process each table mapping
+        for (let i = 0; i < dbMap.length; i++) {
+            const mapping = dbMap[i];
+            if (!mapping['enable']) continue;
+
+            let rowsIns = 0;
+            let rowsFailed = 0;
+
+            event.reply('connect-db', JSON.stringify({
+                type: 'info',
+                msg: `Processing: ${mapping['source_tb']} → ${mapping['dest_tb']}`
+            }));
+
+            // Clear table if requested
+            if (mapping['clear']) {
+                try {
+                    await connection.query(`DELETE FROM ${mapping['dest_tb']}`);
+                    event.reply('connect-db', JSON.stringify({
+                        type: 'info',
+                        msg: `Cleared table: ${mapping['dest_tb']}`
+                    }));
+                } catch (delError) {
+                    event.reply('connect-db', JSON.stringify({
+                        type: 'error',
+                        msg: `Error clearing ${mapping['dest_tb']}: ${delError.message}`
+                    }));
+                    continue;
+                }
+            }
+
             try {
-                let rawData = fs.readFileSync(`res${seperator}accdb.json`);
-                let dbMap = JSON.parse(rawData);
+                // 4. Read data from Access database
+                const list = await sql({
+                    database: filePath,
+                    windowsPath: windowPath,
+                    sql: mapping['source_qry']
+                });
 
-                for (let i = 0; i < dbMap.length; i++) {
-                    let rowsIns = 0;
-                    const mapping = dbMap[i];
-                    if (!mapping['enable']) continue;
+                event.reply('connect-db', JSON.stringify({
+                    type: 'info',
+                    msg: `Found ${list.length} records in ${mapping['source_tb']}`
+                }));
 
-                    if(mapping['clear']) {
-                        try {
-                            await new Promise((resolve, reject) => {
-                                db.run(`DELETE FROM ${mapping['dest_tb']}`, [], function (err) {
-                                    if (err) {
-                                        event.reply('connect-db', `ERROR: ${err}`);
-                                        reject(err);
-                                    } else {
-                                        resolve();
-                                    }
-                                });
-                            });
-                        } catch (delError) {
-                            event.reply('connect-db', `ERROR: ${delError}`);
-                        }
-                    }
-
+                // 5. Process each record
+                for (let k = 0; k < list.length; k++) {
+                    const item = list[k];
+                    let data = [];
+                    
+                    // Split mapping fields
                     let sourceFields = mapping['source_flds'].split(',');
                     let sourceFunc = mapping['source_func'].split(',');
-                    let qry = mapping['source_qry'] !== '' ? mapping['source_qry'] : `SELECT ${mapping['source_flds']} FROM ${mapping['source_tb']}`;
-                    console.log(qry);
-                    const list = await sql({
-                        database: filePath,
-                        windowsPath: windowPath,
-                        sql: qry
-                    });
+                    let destFields = Array.isArray(mapping['dest_flds']) ? 
+                                   mapping['dest_flds'] : 
+                                   mapping['dest_flds'].split(',');
 
-                    const placeHolders = Array(mapping['dest_flds'].length).fill('?');
+                    // 6. Process each field
+                    for (let j = 0; j < sourceFields.length; j++) {
+                        let fieldName = sourceFields[j].trim();
+                        let func = sourceFunc[j] ? sourceFunc[j].trim() : '';
+                        let value = '';
 
-                    const insQuery = `INSERT INTO ${mapping['dest_tb']} (${mapping['dest_flds'].join(', ')}) 
-                             VALUES (${placeHolders.join(',')})`;
-                    for (let k = 0; k < list.length; k++) {
-                        let data = [];
-                        const item = list[k];
-                        for (let j = 0; j < sourceFields.length; j++) {
-                            let _val = item[sourceFields[j]] || '';
-                            _val = fixUmlaut(_val);
-                            _val = _val.replaceAll("&", os.platform() == 'win32' ? "+" : "_");
-                            if (sourceFunc[j] != "") {
-                                let _func = sourceFunc[j].split(';')
-                                if (_func[0] == 'padl') {
-                                    _val = _val.padStart(_func[2], _func[1]);
-                                }
-                                if (_func[0]=='DEF_DATE') {
-                                    _val = new Date().toISOString().slice(0, 19).replace('T', ' ');
-                                }
-                                if (_func[0]=='DEF_NULL') {
-                                    _val = null;
-                                }
+                        // Handle DEFAULT values
+                        if (fieldName.startsWith('DEF_')) {
+                            value = handleDefaultValue(fieldName, item, mapping['dest_tb']);
+                        } else {
+                            // Actual field from Access
+                            value = item[fieldName] !== undefined ? item[fieldName] : '';
+                            value = fixUmlaut(String(value));
+                            
+                            // Apply transformations
+                            if (func && func !== '') {
+                                value = applyFunction(value, func);
                             }
-                            data.push(_val);
+                            
+                            // Fix date strings
+                            value = fixDateString(value);
                         }
-                        try {
-                            await new Promise((resolve, reject) => {
-                                db.run(insQuery, data, function (err) {
-                                    if (err) {
-                                        console.error("Row insert error:", err);
-                                        reject(err);
-                                    } else {
-                                        rowsIns++;
-                                        resolve();
-                                    }
-                                });
-                            });
 
-                            if (k % 5 === 0 || k === list.length - 1) {
-                                let progressPercent = Math.round(((k + 1) * 100) / list.length);
-                                event.reply('connect-db', JSON.stringify({ progress: progressPercent }));
-                            }
+                        data.push(value);
+                    }
 
-                        } catch (rowError) {
-                            event.reply('connect-db', `ERROR: Failed to insert record ${k}: ${rowError}`);
+                    // 7. Special handling for abrechnung table
+                    if (mapping['dest_tb'] === 'abrechnung') {
+                        data = handleAbrechnungFields(data, destFields, item);
+                    }
+
+                    // 8. Insert into MySQL
+                    try {
+                        const placeholders = Array(data.length).fill('?').join(',');
+                        const insertQuery = `INSERT INTO ${mapping['dest_tb']} (${destFields.join(', ')}) VALUES (${placeholders})`;
+                        
+                        await connection.execute(insertQuery, data);
+                        rowsIns++;
+                    } catch (insertError) {
+                        rowsFailed++;
+                        if (rowsFailed <= 3) {
+                            console.error(`Error inserting record ${k}:`, insertError.message);
                         }
                     }
 
-                    let resp = `{"source": "${mapping['source_tb']}", "dest": "${mapping['dest_tb']}", "msg": "${list.length} Records, ${rowsIns} added."}`;
-                    event.reply('connect-db', resp);
+                    // 9. Report progress
+                    if (k % 20 === 0 || k === list.length - 1) {
+                        const progress = Math.round(((k + 1) * 100) / list.length);
+                        event.reply('connect-db', JSON.stringify({
+                            type: 'progress',
+                            progress: progress,
+                            currentTable: mapping['dest_tb'],
+                            currentRecord: k + 1,
+                            totalRecords: list.length
+                        }));
+                    }
                 }
-                event.reply('connect-db', 'COMPLETED');
-            } catch (error) {
-                event.reply('connect-db', `ERROR: ${error}`);
+
+                // 10. Report table completion
+                event.reply('connect-db', JSON.stringify({
+                    type: 'table_complete',
+                    source: mapping['source_tb'],
+                    dest: mapping['dest_tb'],
+                    msg: `${list.length} records, ${rowsIns} inserted, ${rowsFailed} failed`
+                }));
+
+            } catch (queryError) {
+                event.reply('connect-db', JSON.stringify({
+                    type: 'error',
+                    msg: `Error querying ${mapping['source_tb']}: ${queryError.message}`
+                }));
             }
-            break;
+        }
 
-        default:
-            break;
+        // 11. Final completion
+        await connection.end();
+        event.reply('connect-db', JSON.stringify({
+            type: 'complete',
+            msg: '✅ Kaever import completed successfully!'
+        }));
+
+    } catch (error) {
+        event.reply('connect-db', JSON.stringify({
+            type: 'error',
+            msg: `Kaever import failed: ${error.message}`
+        }));
+        if (connection) await connection.end();
     }
+}
 
-    async function clearDB(connection, tableName) {
-        return new Promise((resolve, reject) => {
-            try {
-                connection.query(`DELETE FROM ${tableName}`, (err, res) => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        resolve('SUCCESS');
-                    }
-                });
-
-            } catch (error) {
-                reject(error);
-            }
-        });
+// ==================== HELPER FUNCTIONS ====================
+function handleDefaultValue(fieldName, item, destTable) {
+    if (fieldName === 'DEF_DATE') {
+        return new Date().toISOString().slice(0, 19).replace('T', ' ');
+    } else if (fieldName === 'DEF_STRING') {
+        return "DEFAULT";
+    } else if (fieldName === 'DEF_EMPTY') {
+        return "";
+    } else if (fieldName === 'DEF_USER') {
+        return "super-admin";
+    } else if (fieldName === 'DEF_NULL') {
+        return null;
+    } else if (fieldName.startsWith('DEF_VAL_')) {
+        let value = fieldName.replace('DEF_VAL_', '');
+        
+        // Special handling for REFNR
+        if (value === 'REFNR' && destTable === 'abrechnung') {
+            const persNr = item['PersNr'] || '';
+            const year = item['AuswJahr'] || '';
+            const month = item['AuswMonat'] || '';
+            return `${String(persNr).padStart(7, '0')}${year}${String(month).padStart(2, '0')}`.substring(0, 15);
+        }
+        return value;
     }
+    return "";
+}
 
-    async function runQuery(connection, query, data) {
-        return new Promise((resolve, reject) => {
-            try {
-                connection.query(query, data, (err, res) => {
-                    if (err) {
-                        resolve(err);
-                    } else {
-                        resolve('SUCCESS');
-                    }
-                });
-            } catch (error) {
-                resolve(error);
-            }
-        });
+function applyFunction(value, func) {
+    let funcParts = func.split(';');
+    if (funcParts[0] === 'padl') {
+        return String(value).padStart(parseInt(funcParts[2]), funcParts[1]);
     }
+    return value;
+}
 
-    function fixUmlaut(text) {
-        let fixedText = text.replaceAll('Ã¤', 'ä');
-        fixedText = fixedText.replaceAll('Ã¼', 'ü');
-        fixedText = fixedText.replaceAll('Ã¶', 'ö');
-        fixedText = fixedText.replaceAll('Ã„', 'Ä');
-        return fixedText
+function fixDateString(value) {
+    if (value && typeof value === 'string' && value.includes(':')) {
+        const date = new Date(value);
+        if (!isNaN(date)) {
+            return date.toISOString().slice(0, 19).replace('T', ' ');
+        }
     }
-})
+    return value;
+}
+
+function fixUmlaut(text) {
+    if (typeof text !== 'string') return text;
+    let fixedText = text.replace(/Ã¤/g, 'ä');
+    fixedText = fixedText.replace(/Ã¼/g, 'ü');
+    fixedText = fixedText.replace(/Ã¶/g, 'ö');
+    fixedText = fixedText.replace(/Ã„/g, 'Ä');
+    fixedText = fixedText.replace(/Ãœ/g, 'Ü');
+    fixedText = fixedText.replace(/Ã–/g, 'Ö');
+    fixedText = fixedText.replace(/ÃŸ/g, 'ß');
+    return fixedText;
+}
+
+function handleAbrechnungFields(data, destFields, item) {
+    const persNr = item['PersNr'] || '';
+    
+    // Add transid if missing (from PersNr, first 6 chars)
+    if (!destFields.includes('transid')) {
+        const transidIndex = 2; // After refnr and refdate
+        destFields.splice(transidIndex, 0, 'transid');
+        data.splice(transidIndex, 0, String(persNr).padStart(6, '0').substring(0, 6));
+    }
+    
+    // Add dta_nr if missing
+    if (!destFields.includes('dta_nr')) {
+        const dtaNrIndex = destFields.indexOf('modified') !== -1 ? 
+                          destFields.indexOf('modified') : 
+                          destFields.length;
+        destFields.splice(dtaNrIndex, 0, 'dta_nr');
+        data.splice(dtaNrIndex, 0, `DT${String(persNr).padStart(7, '0')}`);
+    }
+    
+    return data;
+}

@@ -3,70 +3,39 @@
         "source_tb": "Adressen",
         "source_qry": "SELECT PersNr, Nachname, Vorname, Firma, Strasse, Zusatz, PLZ, Ort, Telefon, Fax, Anrede FROM Adressen",
         "source_flds": "PersNr,Nachname,Vorname,Firma,Strasse,Zusatz,PLZ,Ort,Telefon,Fax,Anrede",
-        "source_func": "padl;0;7,,,,,,,,,,",
+        "source_func": "padl;0;7,,,,,,,,,",
         "dest_tb": "adressen",
-        "dest_flds": [
-            "adr_kunu",
-            "adr_nach",
-            "adr_vor",
-            "adr_firma",
-            "adr_str",
-            "adr_zus",
-            "adr_plz",
-            "adr_ort",
-            "adr_tel_p",
-            "adr_tel_f",
-            "adr_anred"
-        ],
-        "enable": false,
+        "dest_flds": ["adr_kunu","adr_nach","adr_vor","adr_firma","adr_str","adr_zus","adr_plz","adr_ort","adr_tel_p","adr_tel_f","adr_anred"],
+        "enable": true,
         "clear": true
     },
     {
         "source_tb": "Lieferant",
-        "source_qry": "SELECT * FROM Lieferant",
+        "source_qry": "SELECT PersNr, IBAN, BClearing FROM Lieferant",
         "source_flds": "PersNr,IBAN,BClearing",
         "source_func": "padl;0;7,,",
         "dest_tb": "adr_bank",
-        "dest_flds": [
-            "kundennr",
-            "konto",
-            "clearingnr"
-        ],
-        "enable": false,
+        "dest_flds": ["kundennr","konto","clearingnr"],
+        "enable": true,
         "clear": true
     },
     {
         "source_tb": "Lieferant",
-        "source_qry": "SELECT * FROM Lieferant",
-        "source_flds": "LieferantenNr,LieferantenNr,LieferantenNr,PersNr,LieferArt",
-        "source_func": "padl;0;6,DEF_DATE,DEF_NULL,padl;0;7,",
+        "source_qry": "SELECT LieferantenNr, PersNr, LieferArt FROM Lieferant",
+        "source_flds": "LieferantenNr,DEF_DATE,DEF_NULL,PersNr,LieferArt",
+        "source_func": "padl;0;6,,,padl;0;7,",
         "dest_tb": "transponder",
-        "dest_flds": [
-            "transid",
-            "tr_vondate",
-            "tr_bisdate",
-            "kundennr",
-            "lieferart"
-        ],
-        "enable": false,
+        "dest_flds": ["transid","tr_vondate","tr_bisdate","kundennr","lieferart"],
+        "enable": true,
         "clear": true
     },
     {
         "source_tb": "Abrechnung",
-        "source_qry": "SELECT * FROM Abrechnung",
-        "source_flds": "PersNr,AuswJahr,AuswMonat,Auszahlung,MilchMengeA,MilchKg",
-        "source_func": "padl;0;7,,,,,",
+        "source_qry": "SELECT PersNr, AuswJahr, AuswMonat, Auszahlung, MilchMengeA, MilchKg FROM Abrechnung",
+        "source_flds": "PersNr,DEF_VAL_REFNR,DEF_DATE,DEF_NULL,Auszahlung,MilchMengeA,MilchKg,DEF_DATE",
+        "source_func": "padl;0;7,,,,,,,",
         "dest_tb": "abrechnung",
-        "dest_flds": [
-            "refnr",
-            "refdate",
-            "tourdtvon",
-            "tourdtbis",
-            "gu_auszahl",
-            "mengeltr",
-            "mengekg",
-            "modified"
-        ],
+        "dest_flds": ["refnr","refdate","tourdtvon","tourdtbis","gu_auszahl","mengeltr","mengekg","modified"],
         "enable": true,
         "clear": true
     }

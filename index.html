@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,58 +7,103 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
     <link rel="stylesheet" href="res/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
 </head>
 
 <body class="bg-gray-50">
     <div id="app" class="flex flex-col h-screen p-4 overflow-hidden">
+        <!-- Header with window controls (optional) -->
+        <div class="shrink-0 flex justify-between items-center mb-4">
+            <h1 class="text-2xl font-bold text-gray-800">Database Migration Tool</h1>
+            <div class="flex space-x-2">
+                <button id="minimize" class="text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-window-minimize"></i>
+                </button>
+                <button id="exit" class="text-gray-600 hover:text-red-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
 
         <div class="shrink-0">
             <form>
+                <!-- Database Type Selection -->
                 <div class="mb-4">
-                    <h2 class="font-medium py-3 text-gray-700">Source Database</h2>
+                    <h2 class="font-medium py-2 text-gray-700">Source Database Type</h2>
+                    <div class="flex gap-4 mb-3">
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="source-type" value="md" id="source-type-md" class="form-radio">
+                            <span class="ml-2">MD3 (Folder with .dbf files)</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="source-type" value="kaever" id="source-type" class="form-radio" checked>
+                            <span class="ml-2">Kaever (Access .accdb file)</span>
+                        </label>
+                    </div>
+                    <p id="hint-text" class="text-sm text-gray-500 mb-3">
+                        Select your Access database file (.accdb or .mdb)
+                    </p>
+                </div>
+
+                <!-- Source Database Selection -->
+                <div class="mb-4">
+                    <h2 class="font-medium py-2 text-gray-700">Source Database</h2>
                     <div class="flex gap-2">
-                        <select id="source-type" class="w-1/6 border border-gray-300 rounded-md p-2 bg-white">
-                            <option value="md">MD3</option>
-                            <option value="kaever">Kaever</option>
-                        </select>
                         <div class="flex flex-1 border border-gray-300 rounded-md overflow-hidden">
-                            <input type="text" class="flex-1 p-2 bg-gray-100 outline-none" id="source-db"
-                                name="source-db" placeholder="Source File" readonly>
+                            <input type="text" class="flex-1 p-3 bg-gray-100 outline-none" id="source-db"
+                                name="source-db" placeholder="Click Select to choose file or folder" readonly>
                             <button id="select-file" type="button"
-                                class="bg-blue-600 text-white px-4 py-2 hover:bg-blue-700 transition">Select</button>
+                                class="bg-blue-600 text-white px-6 py-3 hover:bg-blue-700 transition font-medium">
+                                <i class="fas fa-folder-open mr-2"></i>Select
+                            </button>
                         </div>
                     </div>
                 </div>
 
+                <!-- MySQL Connection -->
                 <div class="mb-4">
-                    <h2 class="font-medium py-3 text-gray-700">Destination Database</h2>
-                    <div class="grid grid-cols-12 gap-2">
-                        <input type="text" class="col-span-3 border border-gray-300 rounded-md p-2" id="server-name"
-                            name="server-name" value="192.168.29.8" placeholder="Server Address">
-                        <input type="text" class="col-span-2 border border-gray-300 rounded-md p-2"
-                            id="server-user-name" name="server-user-name" value="rajesh" placeholder="Username">
-                        <input type="password" class="col-span-2 border border-gray-300 rounded-md p-2"
-                            id="server-password" name="server-password" value="Lucky913x" placeholder="Password">
-                        <input type="text" class="col-span-3 border border-gray-300 rounded-md p-2" id="server-db-name"
-                            name="server-db-name" value="md_demo" placeholder="DB Name">
+                    <h2 class="font-medium py-2 text-gray-700">Destination MySQL Database</h2>
+                    <div class="grid grid-cols-12 gap-3">
+                        <input type="text" class="col-span-3 border border-gray-300 rounded-md p-3" id="server-name"
+                            name="server-name" value="localhost" placeholder="Server Address">
+                        <input type="text" class="col-span-2 border border-gray-300 rounded-md p-3"
+                            id="server-user-name" name="server-user-name" value="root" placeholder="Username">
+                        <input type="password" class="col-span-2 border border-gray-300 rounded-md p-3"
+                            id="server-password" name="server-password" value="" placeholder="Password">
+                        <input type="text" class="col-span-3 border border-gray-300 rounded-md p-3" id="server-db-name"
+                            name="server-db-name" value="md_stuber" placeholder="Database Name">
                         <button id="connect" type="button"
-                            class="col-span-2 bg-blue-600 text-white rounded-md p-2 hover:bg-blue-700 font-medium">Import</button>
+                            class="col-span-2 bg-green-600 text-white rounded-md p-3 hover:bg-green-700 font-bold flex items-center justify-center">
+                            <i class="fas fa-play-circle mr-2"></i>Import
+                        </button>
                     </div>
                 </div>
 
-                <div class="w-full bg-gray-200 rounded-full h-4 mb-6">
-                    <div id="progress-bar" class="bg-blue-600 h-4 rounded-full transition-all duration-300"
-                        style="width: 0%"></div>
+                <!-- Progress Bar -->
+                <div class="mb-6">
+                    <div class="flex justify-between mb-1">
+                        <span id="progress-text" class="font-bold text-lg">0%</span>
+                        <span id="status-text" class="text-gray-600">Ready</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-4">
+                        <div id="progress-bar" class="bg-green-600 h-4 rounded-full transition-all duration-300"
+                            style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between mt-1 text-sm text-gray-500">
+                        <span>Records: <span id="current-record">0</span>/<span id="total-records">0</span></span>
+                    </div>
                 </div>
             </form>
         </div>
 
+        <!-- Log Output -->
         <div class="flex-grow flex flex-col min-h-0">
+            <h3 class="font-medium py-2 text-gray-700">Import Log</h3>
             <div id="summary-text"
-                class="flex-grow border border-gray-300 bg-white rounded-md p-3 overflow-y-auto shadow-inner font-mono text-sm">
-                Summary log will appear here...
+                class="flex-grow border border-gray-300 bg-white rounded-md p-4 overflow-y-auto shadow-inner font-mono text-sm">
+                Ready to import. Select source and destination databases.
             </div>
         </div>
 
@@ -67,5 +111,4 @@
 
     <script src="renderer.js"></script>
 </body>
-
 </html>
