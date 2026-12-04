@@ -8,43 +8,38 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
     <link rel="stylesheet" href="res/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
 </head>
 
 <body class="bg-gray-50">
     <div id="app" class="flex flex-col h-screen p-4 overflow-hidden">
-        <!-- Header with window controls (optional) -->
+        <!-- Header -->
         <div class="shrink-0 flex justify-between items-center mb-4">
-            <h1 class="text-2xl font-bold text-gray-800">Database Migration Tool</h1>
+            <h1 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-database text-blue-600 mr-2"></i>DBAdmin
+            </h1>
             <div class="flex space-x-2">
-                <button id="minimize" class="text-gray-600 hover:text-gray-800">
-                    <i class="fas fa-window-minimize"></i>
-                </button>
-                <button id="exit" class="text-gray-600 hover:text-red-600">
-                    <i class="fas fa-times"></i>
+                <button id="btn-settings" class="text-gray-600 hover:text-blue-600 px-2" title="Settings">
+                    <i class="fas fa-cog"></i>
                 </button>
             </div>
         </div>
 
-        <div class="shrink-0">
+        <!-- Main Content -->
+        <div id="view-main" class="shrink-0">
             <form>
-                <!-- Database Type Selection -->
+                <!-- Source Type & Mapping Config Row -->
                 <div class="mb-4">
-                    <h2 class="font-medium py-2 text-gray-700">Source Database Type</h2>
-                    <div class="flex gap-4 mb-3">
+                    <h2 class="font-medium py-2 text-gray-700">Source Type</h2>
+                    <div class="flex gap-4">
                         <label class="inline-flex items-center">
-                            <input type="radio" name="source-type" value="md" id="source-type-md" class="form-radio">
-                            <span class="ml-2">MD3 (Folder with .dbf files)</span>
+                            <input type="radio" name="source-type" value="md" id="source-type-md" class="form-radio" checked>
+                            <span class="ml-2">VFP/DBF (Folder)</span>
                         </label>
                         <label class="inline-flex items-center">
-                            <input type="radio" name="source-type" value="kaever" id="source-type" class="form-radio" checked>
-                            <span class="ml-2">Kaever (Access .accdb file)</span>
+                            <input type="radio" name="source-type" value="kaever" id="source-type-kaever" class="form-radio">
+                            <span class="ml-2">Access (.accdb)</span>
                         </label>
                     </div>
-                    <p id="hint-text" class="text-sm text-gray-500 mb-3">
-                        Select your Access database file (.accdb or .mdb)
-                    </p>
                 </div>
 
                 <!-- Source Database Selection -->
@@ -62,6 +57,21 @@
                     </div>
                 </div>
 
+                <!-- Tables to import -->
+                <div class="mb-4">
+                    <div class="flex items-center justify-between py-2">
+                        <h2 class="font-medium text-gray-700">Tables to import <span id="table-count" class="text-sm text-gray-500"></span></h2>
+                        <div class="flex gap-2 items-center">
+                            <input type="text" id="table-filter" class="border border-gray-300 rounded-md px-2 py-1 text-sm" placeholder="Filter">
+                            <button id="tables-all" type="button" class="bg-gray-200 px-3 py-1 rounded-md text-sm hover:bg-gray-300">All</button>
+                            <button id="tables-none" type="button" class="bg-gray-200 px-3 py-1 rounded-md text-sm hover:bg-gray-300">None</button>
+                            <button id="tables-refresh" type="button" class="bg-gray-200 px-3 py-1 rounded-md text-sm hover:bg-gray-300" title="Reload list"><i class="fas fa-sync-alt"></i></button>
+                        </div>
+                    </div>
+                    <div id="table-list" class="border border-gray-300 rounded-md bg-white p-2 max-h-52 overflow-y-auto grid grid-cols-3 gap-x-4 gap-y-1 text-sm">
+                        <span class="text-gray-500 col-span-3">Select a source to see the tables that can be imported.</span>
+                    </div>
+                </div>
                 <!-- MySQL Connection -->
                 <div class="mb-4">
                     <h2 class="font-medium py-2 text-gray-700">Destination MySQL Database</h2>
@@ -73,7 +83,7 @@
                         <input type="password" class="col-span-2 border border-gray-300 rounded-md p-3"
                             id="server-password" name="server-password" value="" placeholder="Password">
                         <input type="text" class="col-span-3 border border-gray-300 rounded-md p-3" id="server-db-name"
-                            name="server-db-name" value="md_stuber" placeholder="Database Name">
+                            name="server-db-name" value="" placeholder="Database Name">
                         <button id="connect" type="button"
                             class="col-span-2 bg-green-600 text-white rounded-md p-3 hover:bg-green-700 font-bold flex items-center justify-center">
                             <i class="fas fa-play-circle mr-2"></i>Import
@@ -82,7 +92,7 @@
                 </div>
 
                 <!-- Progress Bar -->
-                <div class="mb-6">
+                <div class="mb-4">
                     <div class="flex justify-between mb-1">
                         <span id="progress-text" class="font-bold text-lg">0%</span>
                         <span id="status-text" class="text-gray-600">Ready</span>
@@ -93,9 +103,56 @@
                     </div>
                     <div class="flex justify-between mt-1 text-sm text-gray-500">
                         <span>Records: <span id="current-record">0</span>/<span id="total-records">0</span></span>
+                        <span>Tables: <span id="current-table">-</span></span>
                     </div>
                 </div>
             </form>
+        </div>
+
+        <!-- Settings Panel (hidden by default) -->
+        <div id="view-settings" class="shrink-0 hidden">
+            <div class="bg-white border border-gray-300 rounded-md p-4 mb-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800"><i class="fas fa-cog mr-2"></i>Settings</h2>
+                    <button id="btn-close-settings" class="text-gray-500 hover:text-gray-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-12 gap-4">
+                    <div class="col-span-12">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">MDB Tools Path (for Access import)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="setting-mdbtools-path" class="flex-1 border border-gray-300 rounded-md p-2"
+                                placeholder="e.g. D:\mdbtools or /usr/bin">
+                            <button id="btn-browse-mdbtools" type="button" class="bg-gray-200 px-3 rounded-md hover:bg-gray-300">
+                                <i class="fas fa-folder-open"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Required for Access (.accdb/.mdb) imports. Download from github.com/mdbtools/mdbtools</p>
+                    </div>
+                    <div class="col-span-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mappings Folder</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="setting-mappings-path" class="flex-1 border border-gray-300 rounded-md p-2"
+                                placeholder="Default: ./mappings">
+                            <button id="btn-browse-mappings" type="button" class="bg-gray-200 px-3 rounded-md hover:bg-gray-300">
+                                <i class="fas fa-folder-open"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-span-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Batch Size (records per commit)</label>
+                        <input type="number" id="setting-batch-size" class="border border-gray-300 rounded-md p-2 w-full"
+                            value="100" min="1" max="5000">
+                    </div>
+                    <div class="col-span-12 flex justify-end">
+                        <button id="btn-save-settings" type="button"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                            <i class="fas fa-save mr-1"></i>Save Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Log Output -->
@@ -103,10 +160,9 @@
             <h3 class="font-medium py-2 text-gray-700">Import Log</h3>
             <div id="summary-text"
                 class="flex-grow border border-gray-300 bg-white rounded-md p-4 overflow-y-auto shadow-inner font-mono text-sm">
-                Ready to import. Select source and destination databases.
+                Ready to import. Select source and destination, then click Import.
             </div>
         </div>
-
     </div>
 
     <script src="renderer.js"></script>

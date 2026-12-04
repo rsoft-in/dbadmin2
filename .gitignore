@@ -8,8 +8,11 @@ dist
 *.log
 *.s3db
 *.db
+*.accdb
+*.mdb
 .DS_Store
 *.csv
+settings.json
 
 vendor/.DS_Store
 vendor/jquery/.DS_Store

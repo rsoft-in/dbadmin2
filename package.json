@@ -1,17 +1,20 @@
 {
-  "name": "dbadmin2",
-  "version": "1.0.0",
-  "description": "Database Migration Tool",
+  "name": "dbadmin",
+  "version": "2.0.0",
+  "description": "General-purpose database migration tool (VFP/Access to MySQL)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "package": "electron-packager . dbadmin --platform win32 --arch x64 --out dist/ --overwrite --icon res/db.ico"
   },
   "keywords": [
     "database",
+    "migration",
     "import",
-    "export",
-    "backup"
+    "vfp",
+    "foxpro",
+    "access",
+    "mysql"
   ],
   "author": "RSoft",
   "license": "ISC",
@@ -23,7 +26,6 @@
     "@el3um4s/mdbtools": "^1.0.3",
     "dbffile": "^1.9.3",
     "fs-extra": "^11.2.0",
-    "mysql2": "^3.6.5",
-    "sqlite3": "^5.1.7"
+    "mysql2": "^3.6.5"
   }
 }

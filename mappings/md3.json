@@ -1,0 +1,362 @@
+[
+    {
+        "source_tb": "_mdconfig_combined",
+        "source_flds": "",
+        "dest_tb": "mdconfig",
+        "dest_flds": "",
+        "enabled": true,
+        "clear": true,
+        "custom": true
+    },
+    {
+        "source_tb": "t_codes",
+        "source_flds": "TRIM:cod_art,TRIM:cod_code,TRIM:cod_bez,cod_wert,TRIM:abbreviate",
+        "dest_tb": "codes",
+        "dest_flds": "cod_art,cod_code,cod_bez,cod_wert,abbreviate",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_abr_sendtype",
+        "source_flds": "TRIM:RECTYPE,TRIM:GRUPPECODE,TRIM:GENONR,TRIM:STPID,TRIM:TRANSID,TRIM:SENDTYPE,WERT,MONTHS,TRIM:VONJAHR,TRIM:BISJAHR,TRIM:BEMERK,TRIM:BLOCK",
+        "dest_tb": "abr_sendtype",
+        "dest_flds": "rectype,gruppecode,genonr,stpid,transid,sendtype,wert,allmonths,vonjahr,bisjahr,bemerk,block",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_ma_foot_text",
+        "source_flds": "TRIM:MONAT,TRIM:MONATNAME,FOOTEXT,BOOL:DISPLAY,FOOTTEXTMM,BOOL:DISPLAYMM",
+        "dest_tb": "ma_foot_text",
+        "dest_flds": "monat,monatname,footext,display,foottextmm,displaymm",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_orte",
+        "source_flds": "ort_ord_nr,ort_plz,ort_ort,ort_land,seit,mut,person",
+        "dest_tb": "orte",
+        "dest_flds": "ort_ord_nr,ort_plz,ort_ort,ort_land,ort_created,ort_modified,ort_user",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_adressen",
+        "source_flds": "adr_kunu,adr_anred,adr_vor,adr_nach,adr_firma1,adr_firma,adr_zus,adr_str,adr_post,adr_plz,adr_ort,adr_ord_nr,adr_tel_g,adr_tel_p,adr_tel_f,adr_natel,adr_email,bemerkung,adr_bur_nr,arexnr,adr_codes,def_date,def_date,person",
+        "dest_tb": "adressen",
+        "dest_flds": "adr_kunu,adr_anred,adr_vor,adr_nach,adr_firma1,adr_firma,adr_zus,adr_str,adr_post,adr_plz,adr_ort,adr_ord_nr,adr_tel_g,adr_tel_p,adr_tel_f,adr_natel,adr_email,adr_bemerkung,adr_bur_nr,adr_arexnr,adr_codes,adr_created,adr_modified,adr_user",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_genossenschaft",
+        "source_flds": "GENONR,BEZ",
+        "dest_tb": "genossenschaft",
+        "dest_flds": "genonr,bez",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_transponder",
+        "source_flds": "TRANSID,TR_VONDATE,TR_BISDATE,PRODUKT,LIEFERART,PRODNR,GENONR,VERBNR,QK_UNT,GRUPPECODE,KUNDENNR,DONOTSHOW,REWID,STPID,FRKID,DAILYHALT,SAMMELNR,TR_CODES,RECIPIENTS,ABHOL_R,ZULAGETYPG,ZULAGETYPK,ZULAGETYPZ,UPLOAD,UPLOADDATE,BEMERKUNG,GISX,GISY,INTERN1,INTERN2,ANHANGER,NACHTABHOL,ZEITGRENZE,ZEITGRENZ2",
+        "dest_tb": "transponder",
+        "dest_flds": "transid,tr_vondate,tr_bisdate,produkt,lieferart,prodnr,genonr,verbnr,qk_unt,gruppecode,kundennr,donotshow,rewid,stpid,frkid,dailyhalt,sammelnr,tr_codes,recipients,abhol_r,zulagetypg,zulagetypk,zulagetypz,uploaded,uploaddate,bemerkung,gisx,gisy,intern1,intern2,anhanger,nachtabhol,zeitgrenze,zeitgrenz2",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_milchfactor",
+        "source_flds": "TRIM:MILCHCODE,LOOKUP_PRODUCTNAME,LTRTOKG,DEF_EMPTY,DEF_VAL_1,DEF_DATE,DEF_USER",
+        "dest_tb": "product",
+        "dest_flds": "productid,productname,productconvfactor,productname_reg,product_active,product_modified,product_user",
+        "lookups": {
+            "PRODUCTNAME": {
+                "table": "codes",
+                "return": "cod_bez",
+                "match": {
+                    "cod_code": "MILCHCODE"
+                },
+                "filter": {
+                    "cod_art": "MilchSorte"
+                }
+            }
+        },
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_milkproject",
+        "source_flds": "PROJCODE,PROJNAME",
+        "dest_tb": "milkproject",
+        "dest_flds": "projcode,projname",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_milchfactor",
+        "source_flds": "TRIM:MILCHCODE,MILCHTEMP,LTRTOKG,FAT,PROTEIN,STANDARD,DEVIATION,COSTDIFF,F_STANDARD,F_DEV,F_COSTDIFF,E_STANDARD,E_DEV,E_COSTDIFF,TRIM:PLANNING",
+        "dest_tb": "milchfactor",
+        "dest_flds": "milchcode,milchtemp,ltrtokg,fat,protein,standard,deviation,costdiff,f_standard,f_dev,f_costdiff,e_standard,e_dev,e_costdiff,planning",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_gruppe",
+        "source_flds": "TRIM:GRUPPECODE,TRIM:GRUPPE,TRIM:EMAIL,TRIM:EXPFORMAT,BOOL:USEMAILEXP,BOOL:ACTIVE,DEF_DATE",
+        "dest_tb": "gruppe",
+        "dest_flds": "gruppecode,gruppename,gruppeemail,gruppeexpformat,gruppeusemail,gruppeactive,gruppemodified",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_fraction",
+        "source_flds": "TRIM:FRKID,TRIM:BEZ,DEF_EMPTY,DEF_DATE",
+        "dest_tb": "fraction",
+        "dest_flds": "frkid,frk_bez,frk_trans_id,frk_modified",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_fahrzeug",
+        "source_flds": "TRIM:TPTCODE,TRIM:FAHCODE,TRIM:FAHRZEUGNR,GEWICHT,TRIM:BEMERK,TRIM:SYSTEMNR,DEF_EMPTY,BOOL:ISAUTO,BOOL:ISKILO,DEF_DATE",
+        "dest_tb": "fahrzeug",
+        "dest_flds": "tptcode,fahcode,fahrzeugnr,gewicht,bemerk,systemnr,produkt,isauto,iskilo,modified",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_fam",
+        "source_flds": "FAM_TYPE,FIRST:TRANSID|GENONR|GRUPPE|FAHRZEUG,TRIM:MILCHCODE,FAM_VONDT,FAM_BISDT,FAM_FACTOR,DEF_EMPTY,BOOL:FAM_ACTIVE,BOOL:FAM_TABLE",
+        "dest_tb": "fam",
+        "dest_flds": "fam_type,fam_refnr,fam_milchcode,fam_vondt,fam_bisdt,fam_factor,fam_excl,fam_active,fam_table",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_fam_table",
+        "source_flds": "FT_TEMP,FT_FACTOR,DEF_DATE",
+        "dest_tb": "fam_table",
+        "dest_flds": "ft_temp,ft_factor,ft_modified",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_zahlungswege",
+        "source_flds": "KONTONR,TRIM:CLEARINGNR,TRIM:PCKONTONR,TRIM:AUFTRAGID,TRIM:ABSENDERID,TRIM:DIRDTA,TRIM:FIRMENCODE,TRIM:BEZ,BOOL:ISDEFAULT",
+        "dest_tb": "zahlungswege",
+        "dest_flds": "kontonr,clearingnr,pckontonr,auftragid,absenderid,dirdta,firmencode,bez,isdefault",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_adr_bank",
+        "source_flds": "TRIM:KUNDENNR,TRIM:ZAHLUNG,TRIM:KONTO,TRIM:CLEARINGNR,TRIM:PAYNAME,TRIM:PAYSTR,DEF_EMPTY,DEF_EMPTY",
+        "dest_tb": "adr_bank",
+        "dest_flds": "kundennr,zahlung,konto,clearingnr,payname,paystr,payplz,payort",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_bcnr",
+        "source_flds": "TRIM:CLEARINGNR,TRIM:BANKENNAME,TRIM:BANKENPC,TRIM:ADR1,TRIM:ADR2,TRIM:BANKCODE,TRIM:ORD_NR,TRIM:ZUSATZ,TRIM:BANKPLZ,TRIM:BANKORT",
+        "dest_tb": "bcnr",
+        "dest_flds": "clearingnr,bankenname,bankenpc,adr1,adr2,bankcode,ord_nr,zusatz,bankplz,bankort",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_kundenzuschlag",
+        "source_flds": "TRANSID,DEF_EMPTY,DEF_EMPTY,DEF_EMPTY,BLOCK,CODEART,CODEBEZ,ABZUGTYPE,ANZAHL,DEF_EMPTY,CUMULATIVE,BOOL:PRINTZERO,PROJECTS,MONTHS,VONJAHR,BISJAHR",
+        "dest_tb": "zuschlag",
+        "dest_flds": "transid,genonr,frkid,kundennr,block,codeart,codebez,abzugtype,anzahl,zutype,cumulative,printzero,projects,allmonths,vonjahr,bisjahr",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_genozuschlag",
+        "source_flds": "DEF_EMPTY,GENONR,DEF_EMPTY,DEF_EMPTY,BLOCK,CODEART,CODEBEZ,ABZUGTYPE,ANZAHL,DEF_EMPTY,CUMULATIVE,BOOL:PRINTZERO,PROJECTS,MONTHS,VONJAHR,BISJAHR",
+        "dest_tb": "zuschlag",
+        "dest_flds": "transid,genonr,frkid,kundennr,block,codeart,codebez,abzugtype,anzahl,zutype,cumulative,printzero,projects,allmonths,vonjahr,bisjahr",
+        "enabled": true,
+        "clear": false
+    },
+    {
+        "source_tb": "t_fractionzuschlag",
+        "source_flds": "DEF_EMPTY,DEF_EMPTY,FRKID,DEF_EMPTY,BLOCK,CODEART,CODEBEZ,ABZUGTYPE,ANZAHL,DEF_EMPTY,CUMULATIVE,BOOL:PRINTZERO,PROJECTS,MONTHS,VONJAHR,BISJAHR",
+        "dest_tb": "zuschlag",
+        "dest_flds": "transid,genonr,frkid,kundennr,block,codeart,codebez,abzugtype,anzahl,zutype,cumulative,printzero,projects,allmonths,vonjahr,bisjahr",
+        "enabled": true,
+        "clear": false
+    },
+    {
+        "source_tb": "t_nds_{YY}",
+        "year_from": "22",
+        "on_duplicate": "update",
+        "source_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt,UPLOAD,UPLOADDATE,LATITUDE,LONGITUDE,BOOL:NACHABRECH,BOOL:ABRWRITE",
+        "dest_tb": "nds",
+        "dest_flds": "liefdatum,tourdtyear,pendzeit,transid,milchmenge,mengekg,tournr,tourstrtdt,fahrernr,fahcode,fehlerflag,infokey,milchtemp,pfullvol,probeart,pftempend,pftempstrt,pftempvor,probenfnr,probennr,systemart,systemnr,loadhalt,loadhaltok,lh_manual,bemerkung,refdate,refnr,iskilo,milchcode,mut,person,selekt,uploaded,uploaddate,latitude,longitude,nachabrech,abrwrite",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "milchcode,datum,abholung,lieferung,ptype,genonr,kundennr,frkid,bisdatum,templateid,priority,percentage,fixmenge,useabzug,projcode",
+        "dest_tb": "preis",
+        "source_flds": "MILCHCODE,DATUM,ABHOLUNG,LIEFERUNG,PTYPE,GENONR,KUNDENNR,FRKID,BISDATUM,TEMPLATEID,PRIORITY,PERCENTAGE,FIXMENGE,USEABZUG,PROJCODE",
+        "source_tb": "t_preis",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "id,bez,ismenge",
+        "dest_tb": "preis_template",
+        "source_flds": "ID,BEZ,ISMENGE",
+        "source_tb": "t_preis_template",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "templateid,priority,percent01,percent02,percent03,percent04,percent05,percent06,percent07,percent08,percent09,percent10,percent11,percent12",
+        "dest_tb": "preis_template_details",
+        "source_flds": "TEMPLATEID,PRIORITY,PERCENT01,PERCENT02,PERCENT03,PERCENT04,PERCENT05,PERCENT06,PERCENT07,PERCENT08,PERCENT09,PERCENT10,PERCENT11,PERCENT12",
+        "source_tb": "t_preis_template_details",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "kundennr,datum,yearmenge",
+        "dest_tb": "preis_year_menge",
+        "source_flds": "KUNDENNR,DATUM,YEARMENGE",
+        "source_tb": "t_preis_year_menge",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "transid,rate,remarks,fromyear,toyear,allmonths",
+        "dest_tb": "special_labor",
+        "source_flds": "TRANSID,RATE,REMARKS,FROMYEAR,TOYEAR,TRIM:ALLMONTHS",
+        "source_tb": "t_special_labor",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "transid,amount0,amount24,amount76,remarks,fromyear,toyear,allmonths",
+        "dest_tb": "materialbezuge",
+        "source_flds": "TRANSID,AMOUNT0,AMOUNT24,AMOUNT76,REMARKS,FROMYEAR,TOYEAR,TRIM:ALLMONTHS",
+        "source_tb": "t_materialbezuge",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "rectype,transid,genonr,stpid,kategorie,standard,deviation,costdiff,neutralvon,neutralbis,fat_fact,prot_fact,minval,maxval,vonjahr,bisjahr,allmonths",
+        "dest_tb": "fett_eiweiss",
+        "source_flds": "RECTYPE,TRANSID,GENONR,STPID,KATEGORIE,STANDARD,DEVIATION,COSTDIFF,NEUTRALVON,NEUTRALBIS,FAT_FACT,PROT_FACT,MINVAL,MAXVAL,VONJAHR,BISJAHR,ALLMONTHS",
+        "source_tb": "t_fett_eiweiss",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "rectype,genonr,stpid,transid,kategorie,vonjahr,bisjahr,limit,value,modified",
+        "dest_tb": "fe_table",
+        "source_flds": "TRIM:RECTYPE,TRIM:GENONR,TRIM:STPID,TRIM:TRANSID,TRIM:KATEGORIE,TRIM:VONJAHR,TRIM:BISJAHR,LIMIT,VALUE,DEF_DATE",
+        "source_tb": "t_fe_table",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "deductid,zulagetype,lowerlimit,anzahl,vonjahr,bisjahr,allmonths",
+        "dest_tb": "milchfactorzulage",
+        "source_flds": "DEDUCTID,ZULAGETYPE,LOWERLIMIT,ANZAHL,VONJAHR,BISJAHR,ALLMONTHS",
+        "source_tb": "t_milchfactorzulage",
+        "enabled": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "rectype,genonr,stpid,transid,frkid,vonjahr,bisjahr,allmonths,deductid",
+        "dest_tb": "milchfactorzulage_link",
+        "source_flds": "RECTYPE,GENONR,STPID,TRANSID,FRKID,VONJAHR,BISJAHR,ALLMONTHS,DEDUCTID",
+        "source_tb": "t_milchfactorzulage_link",
+        "enabled": true
+    },
+    {
+        "source_tb": "t_rewards",
+        "source_flds": "REWID,LOWERLIMIT,ANZAHL,MONTHS,TRIM:VONJAHR,TRIM:BISJAHR",
+        "dest_tb": "rewards",
+        "dest_flds": "rewid,lowerlimit,anzahl,allmonths,vonjahr,bisjahr",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "t_rewards_link",
+        "source_flds": "RECTYPE,REWID,TRANSID,STPID,GENONR,FRKID,TRIM:ALLMONTHS,VONJAHR,BISJAHR",
+        "dest_tb": "rewards_link",
+        "dest_flds": "rectype,rewid,transid,stpid,genonr,frkid,allmonths,vonjahr,bisjahr",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "clear": true,
+        "dest_flds": "category,mikastype,vonjahr,bisjahr,agg_limit,m01,m02,m03,m04,m05,m06,m07,m08,m09,m10,m11,m12",
+        "dest_tb": "mikas_definition",
+        "source_flds": "CATEGORY,MIKASTYPE,VONJAHR,BISJAHR,LIMIT,M01,M02,M03,M04,M05,M06,M07,M08,M09,M10,M11,M12",
+        "source_tb": "t_mikas_definition",
+        "enabled": true
+    },
+    {
+        "source_tb": "t_mikas_{YY}",
+        "year_from": "14",
+        "year_window": {
+            "date": "PROBEDATUM",
+            "start_month": 5
+        },
+        "source_flds": "GENONR,PRODNR,PROBEDATUM,TRANSID,FETT,PROTEIN,GEFRIERPT,IMPULSE,ZELLZAHL,HAMMSTOFF,KASEGEHALT,HARNSTOFF,ABZMIBD,INT:PROBEART,UNTERDATUM",
+        "dest_tb": "mikas",
+        "dest_flds": "genonr,prodnr,probedatum,transid,fett,protein,gefrierpt,impulse,zellzahl,hammstoff,kasegehalt,harnstoff,abzmibd,probeart,untersuchdatum",
+        "enabled": true,
+        "clear": true,
+        "dedup_across_years": true
+    },
+    {
+        "source_tb": "t_mikas_ext",
+        "source_flds": "GENONR,PRODUZENT,DATUM,LOOKUP_TRANSID,SALZKEIME,PROPKEIME,COLIKEIME,ANASPOREN,LABGERINZE,RECNO",
+        "dest_tb": "mikas_ext",
+        "dest_flds": "genonr,prodnr,probedatum,transid,salzkeime,propkeime,colikeime,anasporen,labgerinzeit,recno",
+        "enabled": true,
+        "clear": true,
+        "lookups": {
+            "TRANSID": {
+                "table": "transponder",
+                "return": "transid",
+                "match": {
+                    "genonr": "GENONR",
+                    "prodnr": "PRODUZENT"
+                },
+                "date": "DATUM",
+                "valid_from": "tr_vondate",
+                "valid_to": "tr_bisdate",
+                "order": [
+                    "tr_vondate DESC",
+                    "transid DESC"
+                ]
+            }
+        }
+    },
+    {
+        "source_tb": "t_ndsrechnung_{YY}",
+        "year_from": "22",
+        "source_flds": "REFNR,REFDATE,TRANSID,TOURDTVON,TOURDTBIS,MENGELTR,MENGEKG,RECUPDATED,GU_BETRAG,GU_GEHALT,ZUSCHLAG,ZUSCHLAG1,ZUSCHLAG2,LABDEDUCT,GU_AUSZAHL,ABHOLUNG,DTAPRINTED,PAUSCHAL,VARIABLE,ISFIRST,FETT,PROTEIN,VERARDATUM,MWST,DTAFILE,INT:DTALINENR,DTADATUM,KUNDENBANK,VONBANK,VONPCKONTO,ZULAGEG,ZULAGEK,ZULAGEZ,ZULAGES,GRMENGEZUL,YEARMENGE,TAFPRINTED,TAFFILE,TAFDATE,BOOL:MARK,NDSCOUNT",
+        "dest_tb": "nds_rechnung",
+        "dest_flds": "refnr,refdate,transid,tourdtvon,tourdtbis,mengeltr,mengekg,recupdated,gu_betrag,gu_gehalt,zuschlag,zuschlag1,zuschlag2,labdeduct,gu_auszahl,abholung,dtaprinted,pauschal,variable,isfirst,fett,protein,verardatum,mwst,dtafile,dtalinenr,dtadatum,kundenbank,vonbank,vonpckonto,zulageg,zulagek,zulagez,zulages,grmengezul,yearmenge,tafprinted,taffile,tafdate,mark,ndscount",
+        "enabled": true,
+        "clear": true
+    },
+    {
+        "source_tb": "_milchabbr_lines",
+        "source_flds": "",
+        "dest_tb": "milchabbr",
+        "dest_flds": "",
+        "enabled": true,
+        "clear": true,
+        "custom": true
+    }
+]
